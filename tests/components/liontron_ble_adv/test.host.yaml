@@ -1,0 +1,5 @@
+liontron_ble_adv:
+  - id: test_bms
+    mac_address: "A4:C1:38:01:7E:3F"
+    throttle: 5s
+    timeout: 60s

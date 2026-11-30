@@ -1,0 +1,114 @@
+# Emulates the BLE advertisements of a LIONTRON NG battery.
+#
+# Flash it to a second ESP32 and use the BLE MAC address it logs at boot as
+# `mac_address` of `liontron_ble_adv`. The emulator cycles through three
+# real captures of issue #288 every 5 seconds:
+#
+#   current -0.77 A / -0.95 A / -0.60 A, capacity remaining 103.57 / 103.56 / 103.53 Ah
+#   13.11 V, 64 %, 12 °C, 254 cycles, 4 x 3.27 V, PIN changed, firmware "F000.062"
+#
+# Advertisement (manufacturer specific data, company ID 0x0211):
+#   1E FF 11 02 <27 bytes payload>
+# Scan response (flags, name, service data 0x262A, service UUID 0xFF00):
+#   02 01 06 0C 09 "08201501111" 06 16 2A 26 46 00 3E 03 02 00 FF
+
+substitutions:
+  name: liontron-ble-adv-emulator
+  device_description: "Emulate the BLE advertisements of a LIONTRON NG battery"
+
+esphome:
+  name: ${name}
+  friendly_name: ${name}
+  comment: ${device_description}
+  includes:
+    - <esp_mac.h>
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          uint8_t mac[6];
+          esp_read_mac(mac, ESP_MAC_BT);
+          ESP_LOGI("emulator", "BLE MAC address: %02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3],
+                   mac[4], mac[5]);
+
+esp32:
+  board: wemos_d1_mini32
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+
+ota:
+  platform: esphome
+
+logger:
+  level: DEBUG
+
+api:
+  reboot_timeout: 0s
+
+# Starts the BLE stack only. ESPHome's own advertising stays disabled,
+# the advertisements are configured as raw packets below.
+esp32_ble:
+
+globals:
+  - id: frame_index
+    type: uint8_t
+    initial_value: "0"
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          // Advertising stops with the BLE stack, so it is started again once the stack is back
+          static bool advertising = false;
+          if (!esp32_ble::global_ble->is_active()) {
+            advertising = false;
+            return;
+          }
+
+          // Payload of the manufacturer specific data (company ID 0x0211)
+          static const uint8_t FRAMES[][27] = {
+              {0x00, 0x00, 0x40, 0x00, 0x28, 0xFB, 0x7F, 0xB2, 0x28, 0x75, 0x3F, 0x15, 0x80, 0xAB,
+               0x03, 0xF8, 0x00, 0xB1, 0xB1, 0xB1, 0xB1, 0x00, 0x00, 0x00, 0x00, 0x25, 0x80},
+              {0x00, 0x00, 0x40, 0x00, 0x28, 0xFB, 0x7F, 0xA0, 0x28, 0x74, 0x3F, 0x15, 0x80, 0xAB,
+               0x03, 0xF8, 0x00, 0xB1, 0xB1, 0xB1, 0xB1, 0x00, 0x00, 0x00, 0x00, 0x25, 0x80},
+              {0x00, 0x00, 0x40, 0x00, 0x28, 0xFB, 0x7F, 0xC3, 0x28, 0x71, 0x3F, 0x15, 0x80, 0xAB,
+               0x03, 0xF8, 0x00, 0xB1, 0xB1, 0xB1, 0xB1, 0x00, 0x00, 0x00, 0x00, 0x25, 0x80},
+          };
+          static uint8_t scan_response[] = {
+              0x02, 0x01, 0x06,                                                   // flags
+              0x0C, 0x09, '0', '8', '2', '0', '1', '5', '0', '1', '1', '1', '1',  // name
+              0x06, 0x16, 0x2A, 0x26, 0x46, 0x00, 0x3E,                           // service data 0x262A
+              0x03, 0x02, 0x00, 0xFF,                                             // service UUID 0xFF00
+          };
+
+          const uint8_t index = id(frame_index);
+          id(frame_index) = (index + 1) % (sizeof(FRAMES) / sizeof(FRAMES[0]));
+
+          uint8_t advertisement[31] = {0x1E, 0xFF, 0x11, 0x02};
+          memcpy(advertisement + 4, FRAMES[index], sizeof(FRAMES[index]));
+          esp_ble_gap_config_adv_data_raw(advertisement, sizeof(advertisement));
+          ESP_LOGD("emulator", "Advertising frame %u: %s", index,
+                   format_hex_pretty(advertisement, sizeof(advertisement)).c_str());
+
+          if (advertising)
+            return;
+
+          esp_ble_gap_config_scan_rsp_data_raw(scan_response, sizeof(scan_response));
+
+          // Scannable but not connectable: the scan response carries the name and the firmware version
+          esp_ble_adv_params_t params = {};
+          params.adv_int_min = 0x00A0;  // 100 ms
+          params.adv_int_max = 0x0140;  // 200 ms
+          params.adv_type = ADV_TYPE_SCAN_IND;
+          params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
+          params.channel_map = ADV_CHNL_ALL;
+          params.adv_filter_policy = ADV_FILTER_ALLOW_SCAN_ANY_CON_ANY;
+          if (esp_ble_gap_start_advertising(&params) == ESP_OK) {
+            advertising = true;
+            ESP_LOGI("emulator", "Advertising started");
+          }

@@ -511,6 +511,7 @@ jobs:
           . venv/bin/activate
           echo -e "wifi_ssid: ssid\nwifi_password: password\nmqtt_host: host\nmqtt_username: username\nmqtt_password: password\nbms0_mac_address: 70:3e:97:07:c0:3e\nbms1_mac_address: 70:3e:97:07:c0:3f" > tests/secrets.yaml
           esphome -s external_components_source ../components compile tests/esp32c6-compatibility-test.yaml
+          esphome -s external_components_source ../components compile tests/esp32-liontron-ble-adv-emulator.yaml
         env:
           PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
 
@@ -557,7 +558,7 @@ jobs:
       - name: Run C++ unit tests
         run: |
           . venv/bin/activate
-          script/cpp_unit_test.py jbd_bms jbd_bms_ble jbd_bms_up jbd_bms_up_pack
+          script/cpp_unit_test.py jbd_bms jbd_bms_ble jbd_bms_up jbd_bms_up_pack liontron_ble_adv
         env:
           PLATFORMIO_LIBDEPS_DIR: ~/.platformio/libdeps
           ASAN_OPTIONS: detect_leaks=0
