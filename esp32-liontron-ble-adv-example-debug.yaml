@@ -1,0 +1,13 @@
+<<: !include esp32-liontron-ble-adv-example.yaml
+
+logger:
+  level: VERY_VERBOSE
+  logs:
+    liontron_ble_adv: VERY_VERBOSE
+    sensor: VERBOSE
+    esp32_ble: DEBUG
+    esp32_ble_tracker: DEBUG
+    scheduler: DEBUG
+    component: DEBUG
+    api: DEBUG
+    api.service: DEBUG

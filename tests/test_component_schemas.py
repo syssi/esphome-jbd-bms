@@ -20,6 +20,12 @@ from components.jbd_bms_up_pack import (  # noqa: E402
     sensor as up_pack_sensor,
     text_sensor as up_pack_text_sensor,
 )
+import components.liontron_ble_adv as hub_liontron  # noqa: E402
+from components.liontron_ble_adv import (  # noqa: E402
+    binary_sensor as liontron_binary_sensor,
+    sensor as liontron_sensor,
+    text_sensor as liontron_text_sensor,
+)
 
 
 class TestHubConstants:
@@ -301,3 +307,60 @@ class TestJbdBmsUpPackTextSensorDefs:
             up_pack_text_sensor.CONF_DEVICE_MODEL,
         ]:
             assert key in up_pack_text_sensor.TEXT_SENSOR_DEFS
+
+
+class TestLiontronBleAdvConstants:
+    def test_conf_id_defined(self):
+        assert hub_liontron.CONF_LIONTRON_BLE_ADV_ID == "liontron_ble_adv_id"
+
+    def test_cells_count(self):
+        assert len(liontron_sensor.CELLS) == 8
+        assert liontron_sensor.CELLS[0] == "cell_voltage_1"
+        assert liontron_sensor.CELLS[7] == "cell_voltage_8"
+
+    def test_sensor_defs(self):
+        for key in [
+            "total_voltage",
+            "current",
+            "power",
+            "charging_power",
+            "discharging_power",
+            "state_of_charge",
+            "capacity_remaining",
+            "nominal_capacity",
+            "temperature",
+            "charging_cycles",
+            "errors_bitmask",
+            "cell_count",
+            "min_cell_voltage",
+            "max_cell_voltage",
+            "min_voltage_cell",
+            "max_voltage_cell",
+            "delta_cell_voltage",
+            "average_cell_voltage",
+            "software_version",
+        ]:
+            assert key in liontron_sensor.SENSOR_DEFS, f"{key} missing from SENSOR_DEFS"
+        assert len(liontron_sensor.SENSOR_DEFS) == 19
+
+    def test_no_cell_keys_in_sensor_defs(self):
+        for key in liontron_sensor.SENSOR_DEFS:
+            assert key not in liontron_sensor.CELLS
+
+    def test_binary_sensor_defs(self):
+        for key in [
+            liontron_binary_sensor.CONF_CHARGING,
+            liontron_binary_sensor.CONF_DISCHARGING,
+            liontron_binary_sensor.CONF_PIN_CHANGED,
+            liontron_binary_sensor.CONF_ONLINE_STATUS,
+        ]:
+            assert key in liontron_binary_sensor.BINARY_SENSOR_DEFS
+        assert len(liontron_binary_sensor.BINARY_SENSOR_DEFS) == 4
+
+    def test_text_sensor_defs(self):
+        assert liontron_text_sensor.CONF_ERRORS in liontron_text_sensor.TEXT_SENSOR_DEFS
+        assert (
+            liontron_text_sensor.CONF_FIRMWARE_VERSION
+            in liontron_text_sensor.TEXT_SENSOR_DEFS
+        )
+        assert len(liontron_text_sensor.TEXT_SENSOR_DEFS) == 2

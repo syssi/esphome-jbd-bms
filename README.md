@@ -42,6 +42,7 @@ ESPHome component to monitor and control a JBD-BMS via UART-TTL or BLE
 * LIONTRON LiFePO4 LX 12.8V 40Ah (LISMART1240LX, reported by [@jassi0001](https://github.com/syssi/esphome-jbd-bms/issues/81))
 * LIONTRON LiFePO4 LX 12.8V 55Ah (LISMART1255LX, reported by [@jassi0001](https://github.com/syssi/esphome-jbd-bms/issues/81))
 * LIONTRON LiFePO4 LX 12.8V 150Ah (reported by [@takbo3000](https://github.com/syssi/esphome-jbd-bms/discussions/17#discussioncomment-13575553))
+* LIONTRON LiFePO4 12.8V 150Ah NG (BLE advertisements only, using `liontron_ble_adv`, see [#288](https://github.com/syssi/esphome-jbd-bms/issues/288))
 * Vatrer Power 51.2V 100Ah LiFePo4 battery bank (SP16S020L16S100A, reported by [@ThomasCr](https://github.com/syssi/esphome-jbd-bms/issues/101))
 * ECO-WORTHY 100Ah 48v rack batteries (JDB-UP16S020, JBD48100000 using `jbd_bms_up`, reported by [@deltamelter](https://github.com/syssi/esphome-jbd-bms/discussions/222))
 
@@ -138,6 +139,10 @@ esphome run esp32-example.yaml
 # instead. Set bms0_mac_address in your secrets.yaml to your BMS' MAC address.
 esphome run esp32-ble-example.yaml
 
+# A LIONTRON NG battery broadcasts its values in its BLE advertisements.
+# The esp32-liontron-ble-adv-example.yaml decodes them without a connection.
+esphome run esp32-liontron-ble-adv-example.yaml
+
 ```
 
 If you are a Home Assistant user without any ESPHome experience yet please take a look at the [beginners guide](docs/beginners-guide.md).
@@ -192,6 +197,8 @@ See [Jiabaida.communication.protocol.pdf](docs/Jiabaida.communication.protocol.p
       ble_client_id: client0
       password: "123456"
   ```
+
+* A LIONTRON NG battery whose BLE PIN was changed rejects connections without the PIN (`auth fail reason=81`). Use the `liontron_ble_adv` component instead. It decodes the values from the BLE advertisements, needs no connection and no PIN, and the LIONTRON app keeps working at the same time. See [esp32-liontron-ble-adv-example.yaml](esp32-liontron-ble-adv-example.yaml).
 
 ## Goodies
 
